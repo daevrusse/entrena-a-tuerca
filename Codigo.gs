@@ -1,5 +1,4 @@
-// Escribe aquí tu clave de moderador (mínimo 6 caracteres) antes de implementar.
-const CLAVE = '';
+// La clave de moderador va en Configuración del proyecto > Propiedades de la secuencia de comandos, con el nombre CLAVE.
 const MAX_JUGADORES = 200;
 
 function doGet() {
@@ -63,18 +62,20 @@ function ver(id) {
 }
 
 function moderar(clave, accion, id) {
-  if (CLAVE.length < 6) return { error: 'Falta poner una CLAVE de 6 caracteres o más en Codigo.gs.' };
-  if (clave !== CLAVE) {
+  const props = PropertiesService.getScriptProperties();
+  const correcta = props.getProperty('CLAVE') || '';
+  if (correcta.length < 6) return { error: 'Falta la propiedad CLAVE, de 6 caracteres o más, en Apps Script.' };
+  if (clave !== correcta) {
     Utilities.sleep(1000);
     return { error: 'Clave incorrecta.' };
   }
-  const props = PropertiesService.getScriptProperties();
   if (accion === 'quitar') props.deleteProperty('p_' + id);
   if (accion === 'reiniciar') {
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      props.setProperties({ ronda: String(leer_().ronda + 1) }, true);
+      props.setProperty('ronda', String(leer_().ronda + 1));
+      props.getKeys().filter(k => k.startsWith('p_')).forEach(k => props.deleteProperty(k));
     } finally {
       lock.releaseLock();
     }
